@@ -1,12 +1,11 @@
 # ============================================
-# TUNING K CHO PCA + KNN
+# K TUNING CHO KNN KHÔNG PCA
 # ============================================
 
 import pandas as pd
 
 from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import StandardScaler, LabelEncoder
-from sklearn.decomposition import PCA
 from sklearn.neighbors import KNeighborsClassifier
 
 from sklearn.metrics import (
@@ -79,24 +78,13 @@ X_train_scaled = scaler.fit_transform(X_train)
 X_test_scaled = scaler.transform(X_test)
 
 # ============================================
-# 8. PCA
-# ============================================
-
-# Dùng PCA = 10 vì trước đó tốt nhất
-
-pca = PCA(n_components=10)
-
-X_train_pca = pca.fit_transform(X_train_scaled)
-X_test_pca = pca.transform(X_test_scaled)
-
-# ============================================
-# 9. Thử nhiều K
+# 8. Thử nhiều K
 # ============================================
 
 k_values = [1, 3, 5, 7, 9, 11, 13, 15]
 
 print("=" * 60)
-print("TUNING K FOR PCA + KNN")
+print("TUNING K FOR KNN WITHOUT PCA")
 print("=" * 60)
 
 best_k = None
@@ -113,13 +101,13 @@ for k in k_values:
         algorithm='kd_tree'
     )
 
-    knn.fit(X_train_pca, y_train)
+    knn.fit(X_train_scaled, y_train)
 
     # ========================================
     # Predict
     # ========================================
 
-    y_pred = knn.predict(X_test_pca)
+    y_pred = knn.predict(X_test_scaled)
 
     # ========================================
     # Metrics
@@ -130,7 +118,7 @@ for k in k_values:
     recall = recall_score(y_test, y_pred)
 
     # ========================================
-    # Print result
+    # Print Result
     # ========================================
 
     print(f"\nK = {k}")
@@ -139,7 +127,7 @@ for k in k_values:
     print(f"Recall   : {recall:.4f}")
 
     # ========================================
-    # Tìm best K
+    # Best K
     # ========================================
 
     if f1 > best_f1:
@@ -147,7 +135,7 @@ for k in k_values:
         best_k = k
 
 # ============================================
-# 10. Best Result
+# 9. Best Result
 # ============================================
 
 print("\n" + "=" * 60)
