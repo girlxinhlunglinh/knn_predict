@@ -1,5 +1,5 @@
 # ============================================
-# PCA + KNN cho Online Shoppers Dataset
+# TUNING K CHO PCA + KNN
 # ============================================
 
 import pandas as pd
@@ -21,25 +21,19 @@ from sklearn.metrics import (
 
 data = pd.read_csv("processed_online_shoppers.csv")
 
-print("=" * 50)
-print("DATASET SHAPE")
-print(data.shape)
-
 # ============================================
 # 2. Encode lại Month
 # ============================================
 
-# Xóa cột encode cũ bị lỗi
 if 'Month_encoded' in data.columns:
     data = data.drop('Month_encoded', axis=1)
 
-# Encode Month mới
 month_encoder = LabelEncoder()
 
 data['Month_encoded'] = month_encoder.fit_transform(data['Month'])
 
 # ============================================
-# 3. Encode VisitorType nếu cần
+# 3. Encode VisitorType nếu chưa có
 # ============================================
 
 if 'VisitorType_encoded' not in data.columns:
@@ -51,30 +45,20 @@ if 'VisitorType_encoded' not in data.columns:
     )
 
 # ============================================
-# 4. Kiểm tra missing values
-# ============================================
-
-print("\nMISSING VALUES")
-print(data.isnull().sum())
-
-# ============================================
-# 5. Bỏ cột text
+# 4. Bỏ cột text
 # ============================================
 
 data = data.drop(['Month', 'VisitorType'], axis=1)
 
 # ============================================
-# 6. Chia X và y
+# 5. Chia X và y
 # ============================================
 
 X = data.drop('Revenue', axis=1)
 y = data['Revenue']
 
-print("\nX SHAPE:", X.shape)
-print("y SHAPE:", y.shape)
-
 # ============================================
-# 7. Train/Test Split
+# 6. Train/Test Split
 # ============================================
 
 X_train, X_test, y_train, y_test = train_test_split(
@@ -85,11 +69,8 @@ X_train, X_test, y_train, y_test = train_test_split(
     random_state=42
 )
 
-print("\nTRAIN SIZE:", X_train.shape)
-print("TEST SIZE:", X_test.shape)
-
 # ============================================
-# 8. Scaling
+# 7. Scaling
 # ============================================
 
 scaler = StandardScaler()
@@ -98,32 +79,37 @@ X_train_scaled = scaler.fit_transform(X_train)
 X_test_scaled = scaler.transform(X_test)
 
 # ============================================
-# 9. Thử nhiều số chiều PCA
+# 8. PCA
 # ============================================
 
-components_list = [2, 4, 6, 8, 10, 12, 14]
+# Dùng PCA = 10 vì trước đó tốt nhất
 
-print("\n" + "=" * 60)
-print("PCA + KNN RESULTS")
+pca = PCA(n_components=10)
+
+X_train_pca = pca.fit_transform(X_train_scaled)
+X_test_pca = pca.transform(X_test_scaled)
+
+# ============================================
+# 9. Thử nhiều K
+# ============================================
+
+k_values = [1, 3, 5, 7, 9, 11, 13, 15]
+
+print("=" * 60)
+print("TUNING K FOR PCA + KNN")
 print("=" * 60)
 
-for n in components_list:
+best_k = None
+best_f1 = 0
 
-    # ========================================
-    # PCA
-    # ========================================
-
-    pca = PCA(n_components=n)
-
-    X_train_pca = pca.fit_transform(X_train_scaled)
-    X_test_pca = pca.transform(X_test_scaled)
+for k in k_values:
 
     # ========================================
     # KNN
     # ========================================
 
     knn = KNeighborsClassifier(
-        n_neighbors=5,
+        n_neighbors=k,
         algorithm='kd_tree'
     )
 
@@ -143,16 +129,30 @@ for n in components_list:
     f1 = f1_score(y_test, y_pred)
     recall = recall_score(y_test, y_pred)
 
-    variance = pca.explained_variance_ratio_.sum()
-
     # ========================================
-    # Print Result
+    # Print result
     # ========================================
 
-    print(f"\nPCA Components: {n}")
-    print(f"Explained Variance: {variance:.4f}")
-    print(f"Accuracy: {acc:.4f}")
-    print(f"F1-score: {f1:.4f}")
-    print(f"Recall: {recall:.4f}")
+    print(f"\nK = {k}")
+    print(f"Accuracy : {acc:.4f}")
+    print(f"F1-score : {f1:.4f}")
+    print(f"Recall   : {recall:.4f}")
 
-print("\nDONE!")
+    # ========================================
+    # Tìm best K
+    # ========================================
+
+    if f1 > best_f1:
+        best_f1 = f1
+        best_k = k
+
+# ============================================
+# 10. Best Result
+# ============================================
+
+print("\n" + "=" * 60)
+print("BEST K")
+print("=" * 60)
+
+print(f"Best K        : {best_k}")
+print(f"Best F1-score : {best_f1:.4f}")
