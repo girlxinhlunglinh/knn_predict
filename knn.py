@@ -1,5 +1,5 @@
 # ==================================================
-# FEATURE SELECTION BẰNG RANDOM FOREST + KNN
+# LDA + KNN (THỬ NHIỀU K)
 # ==================================================
 
 import pandas as pd
@@ -7,7 +7,7 @@ import pandas as pd
 from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import StandardScaler, LabelEncoder
 
-from sklearn.ensemble import RandomForestClassifier
+from sklearn.discriminant_analysis import LinearDiscriminantAnalysis
 from sklearn.neighbors import KNeighborsClassifier
 
 from sklearn.metrics import (
@@ -71,72 +71,7 @@ X_train, X_test, y_train, y_test = train_test_split(
 )
 
 # ==================================================
-# 7. RANDOM FOREST FEATURE IMPORTANCE
-# ==================================================
-
-rf = RandomForestClassifier(
-    n_estimators=100,
-    random_state=42
-)
-
-rf.fit(X_train, y_train)
-
-# ==================================================
-# 8. Tạo bảng importance
-# ==================================================
-
-importance_df = pd.DataFrame({
-    'Feature': X.columns,
-    'Importance': rf.feature_importances_
-})
-
-# Sắp xếp giảm dần
-importance_df = importance_df.sort_values(
-    by='Importance',
-    ascending=False
-)
-
-print("=" * 60)
-print("FEATURE IMPORTANCE")
-print("=" * 60)
-
-print(importance_df)
-
-# ==================================================
-# 9. Chọn feature quan trọng
-# ==================================================
-
-# Giữ feature có importance > 0.02
-selected_features = importance_df[
-    importance_df['Importance'] > 0.02
-]['Feature']
-
-print("\n" + "=" * 60)
-print("SELECTED FEATURES")
-print("=" * 60)
-
-print(selected_features.tolist())
-
-# ==================================================
-# 10. Giữ lại feature đã chọn
-# ==================================================
-
-X_selected = data[selected_features]
-
-# ==================================================
-# 11. Train/Test Split lại
-# ==================================================
-
-X_train, X_test, y_train, y_test = train_test_split(
-    X_selected,
-    y,
-    test_size=0.2,
-    stratify=y,
-    random_state=42
-)
-
-# ==================================================
-# 12. Scaling
+# 7. Scaling
 # ==================================================
 
 scaler = StandardScaler()
@@ -145,13 +80,33 @@ X_train_scaled = scaler.fit_transform(X_train)
 X_test_scaled = scaler.transform(X_test)
 
 # ==================================================
-# 13. Thử nhiều K
+# 8. LDA
+# ==================================================
+
+# Vì dataset có 2 class:
+# Revenue = 0 và Revenue = 1
+# nên LDA tối đa chỉ còn 1 chiều
+
+lda = LinearDiscriminantAnalysis(n_components=1)
+
+X_train_lda = lda.fit_transform(X_train_scaled, y_train)
+X_test_lda = lda.transform(X_test_scaled)
+
+print("=" * 60)
+print("LDA SHAPE")
+print("=" * 60)
+
+print("Original shape :", X_train_scaled.shape)
+print("After LDA      :", X_train_lda.shape)
+
+# ==================================================
+# 9. Thử nhiều K
 # ==================================================
 
 k_values = [1, 3, 5, 7, 9, 11, 13, 15]
 
 print("\n" + "=" * 60)
-print("KNN AFTER FEATURE SELECTION")
+print("LDA + KNN RESULTS")
 print("=" * 60)
 
 best_k = None
@@ -168,13 +123,13 @@ for k in k_values:
         algorithm='kd_tree'
     )
 
-    knn.fit(X_train_scaled, y_train)
+    knn.fit(X_train_lda, y_train)
 
     # ==============================================
     # Predict
     # ==============================================
 
-    y_pred = knn.predict(X_test_scaled)
+    y_pred = knn.predict(X_test_lda)
 
     # ==============================================
     # Metrics
@@ -202,7 +157,7 @@ for k in k_values:
         best_k = k
 
 # ==================================================
-# 14. Kết quả tốt nhất
+# 10. Best Result
 # ==================================================
 
 print("\n" + "=" * 60)
